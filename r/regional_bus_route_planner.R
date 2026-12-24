@@ -4,5 +4,3 @@ print(roads)
 
 stops <- read.csv("./stops.csv")
 print(stops)
-
-
