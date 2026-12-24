@@ -58,28 +58,48 @@ public class Main {
         }
         System.out.println("Total congested: " + congestedCount);
 
-        DijkstraSolver solver = new DijkstraSolver();
-        DijkstraSolver.Result timeRes = solver.solve(graph, config.homeStopId, stops.maxId(), DijkstraSolver.MODE_TIME);
+        System.out.print("\nSource stop name (press Enter for home stop): ");
+        String srcInput = scanner.nextLine().trim();
+        int sourceId = config.homeStopId;
+        if (!srcInput.isEmpty()) {
+            int found = nameTable.get(srcInput);
+            if (found == -1) {
+                System.out.println("Source stop not found, using home stop.");
+            } else {
+                sourceId = found;
+            }
+        }
 
-        System.out.print("\nEnter destination stop name (or press Enter to skip): ");
+        System.out.print("Cost mode (time / fare): ");
+        String modeInput = scanner.nextLine().trim().toLowerCase();
+        int mode = modeInput.equals("fare") ? DijkstraSolver.MODE_FARE : DijkstraSolver.MODE_TIME;
+        String unit = (mode == DijkstraSolver.MODE_FARE) ? "Rs" : "min";
+
+        DijkstraSolver solver = new DijkstraSolver();
+        DijkstraSolver.Result res = solver.solve(graph, sourceId, stops.maxId(), mode);
+
+        System.out.print("Destination stop name (or press Enter to skip): ");
         String destName = scanner.nextLine().trim();
         if (!destName.isEmpty()) {
             int destId = nameTable.get(destName);
             if (destId == -1) {
                 System.out.println("Stop not found: " + destName);
+            } else if (destId == sourceId) {
+                System.out.println("Already at " + stopName(stops, sourceId) + " (0 " + unit + ").");
             } else {
-                int[] path = solver.reconstructPath(timeRes, config.homeStopId, destId);
+                int[] path = solver.reconstructPath(res, sourceId, destId);
                 if (path.length == 0) {
                     System.out.println("No open route to " + stopName(stops, destId));
                 } else {
-                    System.out.println("Fastest time: " + timeRes.dist[destId] + " min");
-                    System.out.print("Path: ");
-                    for (int i = 0; i < path.length; i++) {
-                        if (i > 0)
-                            System.out.print(" -> ");
-                        System.out.print(stopName(stops, path[i]) + " (" + path[i] + ")");
+                    System.out.println("Total cost (" + (mode == DijkstraSolver.MODE_FARE ? "fare" : "time") + "): "
+                            + res.dist[destId] + " " + unit);
+                    for (int i = 0; i < path.length - 1; i++) {
+                        int from = path[i];
+                        int to = path[i + 1];
+                        int routeNo = res.prevRoute[to];
+                        System.out.printf("  %s (%d) -> %s (%d) | Bus Route %d%n",
+                                stopName(stops, from), from, stopName(stops, to), to, routeNo);
                     }
-                    System.out.println();
                 }
             }
         }
@@ -89,16 +109,16 @@ public class Main {
         int count = 0;
         for (int i = 0; i < stops.size(); i++) {
             int id = stops.get(i).id;
-            if (id != config.homeStopId && id < timeRes.dist.length && timeRes.dist[id] < DijkstraSolver.INF) {
-                reachable[count++] = new RouteSorter.Entry(id, timeRes.dist[id]);
+            if (id != sourceId && id < res.dist.length && res.dist[id] < DijkstraSolver.INF) {
+                reachable[count++] = new RouteSorter.Entry(id, res.dist[id]);
             }
         }
         sorter.sortByCost(reachable, count);
 
-        System.out.println("\n--- TOP 5 NEAREST STOPS BY TIME ---");
-        for (int i = 0; i < Math.min(5, count); i++) {
-            System.out.printf("%d. %s (%d) - %d min%n",
-                    i + 1, stopName(stops, reachable[i].stopId), reachable[i].stopId, reachable[i].cost);
+        System.out.println("\n--- ALL REACHABLE STOPS SORTED BY " + unit.toUpperCase() + " ---");
+        for (int i = 0; i < count; i++) {
+            System.out.printf("%d. %s (%d) - %d %s%n",
+                    i + 1, stopName(stops, reachable[i].stopId), reachable[i].stopId, reachable[i].cost, unit);
         }
 
         scanner.close();
