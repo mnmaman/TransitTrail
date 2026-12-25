@@ -85,3 +85,5 @@ src/*.dll
 temp
 
 !benchmark_results.csv
+!roads.csv
+!stops.csv
