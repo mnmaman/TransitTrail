@@ -83,3 +83,5 @@ src/*.so
 src/*.dll
 
 temp
+
+!benchmark_results.csv
