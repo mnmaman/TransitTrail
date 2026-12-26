@@ -90,3 +90,6 @@ temp
 
 report
 *.pdf
+
+*.exe
+*.exe.*
