@@ -6,7 +6,7 @@ import java.util.Random;
 public class BenchmarkRunner {
     private static final int[] SIZES = {100, 1000, 10000, 50000};
     private static final int AVG_DEGREE = 4;
-    private static final int RUNS = 5;
+    private static final int RUNS = 10;
 
     public static void main(String[] args) throws IOException {
         DijkstraSolver solver = new DijkstraSolver();
